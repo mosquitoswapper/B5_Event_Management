@@ -76,4 +76,5 @@ B5_Event_Management/
 └── static/                # CSS, JavaScript, logo and posters
 ```
 
-`config.py` is not uploaded because it contains the database password.
+`config.py` is not here cause its the user pass
+
