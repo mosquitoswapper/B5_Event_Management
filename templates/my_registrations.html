@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+    <h1 class="page-title">My registrations</h1>
+</div>
+
+<!-- Registrations Table -->
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Role</th>
+                <th>Points</th>
+                <th>Status</th>
+                <th>Attendance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td><a href="{{ url_for('event_detail', event_id=r.Event_ID) }}">{{ r.Title }}</a></td>
+                <td>{{ r.Start_date.strftime('%d %b %Y %H:%M') }}</td>
+                <td>{{ r.Role }}</td>
+                <td>
+                    {% if r.Points_type != 'None' %}
+                    <span class="status-badge {{ r.Points_type|lower }}">{{ r.Points_type }}</span>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.Registration_status == 'Cancelled' %}
+                    <span class="status-badge cancelled">Cancelled</span>
+                    {% else %}
+                    <span class="status-badge {{ r.Status|lower }}">{{ r.Status }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.Registration_status == 'Cancelled' %}
+                    -
+                    {% elif r.Check_in_time %}
+                    <span class="text-success">&#10003; {{ r.Check_in_time.strftime('%H:%M') }}</span>
+                    {% elif r.Status == 'Finished' %}
+                    -
+                    {% else %}
+                    <span class="text-muted">Not yet</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-muted">
+                    You have not registered for any event. <a href="{{ url_for('catalog') }}">Browse events</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

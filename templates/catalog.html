@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Portal Header -->
+<div class="portal-header">
+    <h1>Find your next event</h1>
+    <p>Seminars, workshops and community service at Binus campuses, outside Binus, or online.</p>
+</div>
+
+<!-- Filters Section -->
+<form method="get" class="filters-section">
+    <input type="text" name="q" value="{{ f.q }}" placeholder="Search title or description">
+
+    <select name="type">
+        <option value="">All types</option>
+        {% for t in types %}
+        <option value="{{ t.Type_ID }}" {{ 'selected' if f.type == t.Type_ID }}>{{ t.Type_name }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="points">
+        <option value="">Any points</option>
+        {% for p in ['SAT', 'ComServe', 'None'] %}
+        <option {{ 'selected' if f.points == p }}>{{ p }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="place">
+        <option value="">Any place</option>
+        <option value="binus" {{ 'selected' if f.place == 'binus' }}>Binus campus</option>
+        <option value="outside" {{ 'selected' if f.place == 'outside' }}>Outside Binus</option>
+        <option value="online" {{ 'selected' if f.place == 'online' }}>Online</option>
+    </select>
+
+    <label class="form-check">
+        <input type="checkbox" name="past" value="1" {{ 'checked' if f.past }}>
+        Past and cancelled
+    </label>
+
+    <button type="submit" class="btn btn-primary">Filter</button>
+</form>
+
+<!-- Event Cards -->
+<div class="events-grid">
+    {% for e in events %}
+    <div class="event-card">
+        {% if e.Poster %}
+        <img class="event-image" src="{{ url_for('static', filename='posters/' ~ e.Poster) }}" alt="Poster">
+        {% else %}
+        <div class="event-image no-image">No poster</div>
+        {% endif %}
+
+        <div class="event-info">
+            <p>
+                <span class="status-badge category">{{ e.Type_name }}</span>
+                {% if e.Points_type != 'None' %}
+                <span class="status-badge {{ e.Points_type|lower }}">{{ e.Points_type }}</span>
+                {% endif %}
+                <span class="status-badge {{ e.Status|lower }}">{{ e.Status }}</span>
+            </p>
+            <h3>{{ e.Title }}</h3>
+            <p class="text-muted">{{ e.Start_date.strftime('%a, %d %b %Y %H:%M') }} - {{ e.End_date.strftime('%H:%M') }}</p>
+            <p>
+                {% if e.Room_ID %}
+                Binus {{ e.Campus_name }}, {{ e.Building_name }} {{ e.Room_name }}<br>
+                {% endif %}
+                {% if e.Location %}
+                {{ e.Location }}<br>
+                {% endif %}
+                {% if e.Meeting_URL %}
+                Online
+                {% endif %}
+            </p>
+            <p class="text-muted">by {{ e.Organizer_name }}</p>
+
+            <div class="event-actions">
+                <b>{{ 'Free' if e.Price == 0 else 'Rp ' ~ '{:,}'.format(e.Price) }}</b>
+                <a class="btn btn-secondary btn-small" href="{{ url_for('event_detail', event_id=e.Event_ID) }}">Details</a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted">No events found.</p>
+    {% endfor %}
+</div>
+
+{% endblock %}

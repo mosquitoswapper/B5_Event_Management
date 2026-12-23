@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+
+<a href="{{ url_for('my_events') }}">&larr; My events</a>
+
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ e.Title }}</h1>
+        <p class="page-subtitle">
+            {{ e.Start_date.strftime('%a, %d %b %Y %H:%M') }} - {{ e.End_date.strftime('%H:%M') }}, {{ e.Type_name }}
+            {% if e.Points_type != 'None' %}
+            <span class="status-badge {{ e.Points_type|lower }}">{{ e.Points_type }}</span>
+            {% endif %}
+            <span class="status-badge {{ e.Status|lower }}">{{ e.Status }}</span>
+        </p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="header-actions">
+        <a class="btn btn-secondary" href="{{ url_for('event_detail', event_id=e.Event_ID) }}">View page</a>
+        <a class="btn btn-secondary" href="{{ url_for('edit_event', event_id=e.Event_ID) }}">Edit</a>
+
+        {% if e.Event_status == 'Open' and now >= e.Start_date %}
+        <form method="post" action="{{ url_for('change_event_status', event_id=e.Event_ID) }}">
+            <button type="submit" class="btn btn-success" name="status" value="Completed">Mark completed</button>
+        </form>
+        {% endif %}
+
+        {% if e.Event_status == 'Open' and now < e.End_date %}
+        <form method="post" action="{{ url_for('change_event_status', event_id=e.Event_ID) }}" data-confirm="Cancel this event? Registered students will see it as cancelled.">
+            <button type="submit" class="btn btn-danger" name="status" value="Cancelled">Cancel event</button>
+        </form>
+        {% endif %}
+
+        {% if rows|length == 0 %}
+        <form method="post" action="{{ url_for('delete_event', event_id=e.Event_ID) }}" data-confirm="Delete this event? This cannot be undone.">
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stats Section -->
+<div class="attendee-stats">
+    <div class="stat-card">
+        <h3>{{ e.Role_type }}s</h3>
+        <p>{{ e.Registered }} / {{ e.Quota }}</p>
+    </div>
+    <div class="stat-card">
+        <h3>Checked in</h3>
+        <p>{{ e.Attended if e.Attendance_code else '-' }}</p>
+    </div>
+    <div class="stat-card">
+        <h3>Attendance code</h3>
+        <p>{{ e.Attendance_code or 'None' }}</p>
+    </div>
+</div>
+
+{% if e.Attendance_code %}
+<p class="text-muted">
+    Share the code with attendees during the event. They can check in between
+    {{ e.Start_date.strftime('%d %b %H:%M') }} and {{ e.End_date.strftime('%d %b %H:%M') }}.
+</p>
+{% endif %}
+
+<!-- Attendees Table -->
+<div class="page-header">
+    <h2 class="section-title">Registrations and attendance</h2>
+    <a class="btn btn-success btn-small" href="{{ url_for('download_attendance', event_id=e.Event_ID) }}">Download attendance (CSV)</a>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>NIM</th>
+                <th>Major</th>
+                <th>Role</th>
+                <th>Registered</th>
+                <th>Status</th>
+                <th>Check-in</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td>
+                    {{ r.Name }}<br>
+                    <span class="text-muted">{{ r.Email }}</span>
+                </td>
+                <td>{{ r.NIM }}</td>
+                <td>{{ r.Major }}</td>
+                <td>{{ r.Role }}</td>
+                <td>{{ r.Registration_time.strftime('%d %b %H:%M') }}</td>
+                <td><span class="status-badge {{ r.Registration_status|lower }}">{{ r.Registration_status }}</span></td>
+                <td>
+                    {% if r.Check_in_time %}
+                    <span class="text-success">&#10003; {{ r.Check_in_time.strftime('%d %b %H:%M') }}</span>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="text-muted">No registrations yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

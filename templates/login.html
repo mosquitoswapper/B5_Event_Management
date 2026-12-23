@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="auth-container">
+    <h1 class="page-title">Log in</h1>
+
+    <!-- Login Form -->
+    <form method="post" class="form-container">
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" placeholder="Enter your email" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="Enter your password" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Log in</button>
+        <p>No account yet? <a href="{{ url_for('signup') }}">Sign up</a></p>
+    </form>
+
+    <!-- Demo Accounts -->
+    <p class="form-hint">
+        Demo accounts (password 123):<br>
+        andi.pratama@binus.ac.id (student)<br>
+        budi.hartono@binus.edu (lecturer, organizer)<br>
+        events@technusa.id (external organizer)
+    </p>
+</div>
+
+{% endblock %}

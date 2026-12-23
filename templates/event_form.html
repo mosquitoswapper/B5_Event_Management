@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% macro value(field, column) -%}
+{%- if form -%}{{ form.get(field, '') }}
+{%- elif e and e[column] is not none -%}{{ e[column] }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro time_value(field, column) -%}
+{%- if form -%}{{ form.get(field, '') }}
+{%- elif e -%}{{ e[column].strftime('%Y-%m-%dT%H:%M') }}
+{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+    <h1 class="page-title">{% if e %}Edit event{% else %}Create event{% endif %}</h1>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="form-container">
+
+    <!-- Event Information -->
+    <div class="form-group">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" value="{{ value('title', 'Title') }}" required>
+    </div>
+
+    <div class="form-group">
+        <label for="type_id">Event type</label>
+        <select id="type_id" name="type_id">
+            {% for t in types %}
+            <option value="{{ t.Type_ID }}" {% if value('type_id', 'Type_ID') == t.Type_ID %}selected{% endif %}>
+                {{ t.Type_name }} ({{ t.Role_type }}, {{ t.Points_type if t.Points_type != 'None' else 'no points' }})
+            </option>
+            {% endfor %}
+        </select>
+        <p class="form-hint">The points (SAT / ComServe) come from the type.</p>
+    </div>
+
+    <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="4">{{ value('description', 'Event_description') }}</textarea>
+    </div>
+
+    <!-- Date and Time -->
+    <div class="form-row">
+        <div class="form-group">
+            <label for="start_time">Start date</label>
+            <input type="datetime-local" id="start_time" name="start_time" value="{{ time_value('start_time', 'Start_date') }}" required>
+        </div>
+        <div class="form-group">
+            <label for="end_time">End date</label>
+            <input type="datetime-local" id="end_time" name="end_time" value="{{ time_value('end_time', 'End_date') }}" required>
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group">
+            <label for="registration_deadline">Registration deadline</label>
+            <input type="datetime-local" id="registration_deadline" name="registration_deadline" value="{{ time_value('registration_deadline', 'Registration_deadline') }}" required>
+            <p class="form-hint">Must be before the start time.</p>
+        </div>
+        <div class="form-group">
+            <label for="poster">Poster image (optional)</label>
+            <input type="file" id="poster" name="poster" accept="image/*">
+            {% if e and e.Poster %}
+            <p class="form-hint">Current: {{ e.Poster }} (upload a new one to replace it)</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Place -->
+    <h2 class="section-title">Place</h2>
+    <p class="form-hint">Fill at least one. Fill more than one for a hybrid event.</p>
+
+    <div class="form-group">
+        <label for="room_id">Binus room</label>
+        <select id="room_id" name="room_id">
+            <option value="">Not at Binus</option>
+            {% for r in rooms %}
+            <option value="{{ r.Room_ID }}" {% if value('room_id', 'Room_ID') == r.Room_ID %}selected{% endif %}>
+                {{ r.Campus_name }} - {{ r.Building_name }} {{ r.Room_name }} (capacity {{ r.Capacity }})
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group">
+            <label for="location">Location outside Binus</label>
+            <input type="text" id="location" name="location" placeholder="Address" value="{{ value('location', 'Location') }}">
+        </div>
+        <div class="form-group">
+            <label for="meeting_url">Meeting URL (online)</label>
+            <input type="url" id="meeting_url" name="meeting_url" placeholder="https://" value="{{ value('meeting_url', 'Meeting_URL') }}">
+        </div>
+    </div>
+
+    <!-- Price and Quota -->
+    <h2 class="section-title">Price and quota</h2>
+
+    <div class="form-group">
+        <label for="price">Price (Rp, 0 = free)</label>
+        <input type="number" id="price" name="price" min="0" value="{{ value('price', 'Price') or 0 }}">
+    </div>
+
+    <div class="form-group">
+        <label for="quota">Quota (the role, Participant or Volunteer, follows the event type)</label>
+        <input type="number" id="quota" name="quota" min="1" value="{{ value('quota', 'Quota') or 0 }}">
+    </div>
+
+    <!-- Attendance -->
+    <label class="form-check">
+        <input type="checkbox" name="record_attendance" {{ 'checked' if (form.get('record_attendance') if form else (e.Attendance_code if e else True)) }}>
+        Record attendance with a check-in code (always on for SAT / ComServe events)
+    </label>
+
+    <button type="submit" class="btn btn-primary">{% if e %}Save changes{% else %}Publish event{% endif %}</button>
+    <a class="btn btn-secondary" href="{{ url_for('my_events') }}">Cancel</a>
+</form>
+
+{% endblock %}

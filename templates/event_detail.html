@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+
+<a href="{{ url_for('catalog') }}">&larr; All events</a>
+
+<div class="event-details">
+
+    <!-- Event Information -->
+    <div>
+        {% if e.Status == 'Cancelled' %}
+        <div class="message danger">This event has been <b>cancelled</b> by the organizer.</div>
+        {% endif %}
+
+        <div class="info-card">
+            {% if e.Poster %}
+            <img class="event-image" src="{{ url_for('static', filename='posters/' ~ e.Poster) }}" alt="Poster">
+            {% endif %}
+
+            <div class="event-info">
+                <p>
+                    <span class="status-badge category">{{ e.Type_name }}</span>
+                    {% if e.Points_type != 'None' %}
+                    <span class="status-badge {{ e.Points_type|lower }}">{{ e.Points_type }}</span>
+                    {% endif %}
+                    <span class="status-badge {{ e.Status|lower }}">{{ e.Status }}</span>
+                </p>
+                <h1>{{ e.Title }}</h1>
+                <p class="text-muted">Organized by {{ e.Organizer_name }}</p>
+                <p>{{ e.Event_description }}</p>
+
+                <table class="info-table">
+                    <tr>
+                        <th>When</th>
+                        <td>{{ e.Start_date.strftime('%a, %d %b %Y %H:%M') }} - {{ e.End_date.strftime('%H:%M') }}</td>
+                    </tr>
+                    <tr>
+                        <th>Register by</th>
+                        <td>{{ e.Registration_deadline.strftime('%a, %d %b %Y %H:%M') }}</td>
+                    </tr>
+                    <tr>
+                        <th>Where</th>
+                        <td>
+                            {% if e.Room_ID %}
+                            Binus {{ e.Campus_name }}, {{ e.Building_name }} {{ e.Room_name }}<br>
+                            {% endif %}
+                            {% if e.Location %}
+                            {{ e.Location }}<br>
+                            {% endif %}
+                            {% if e.Meeting_URL and reg %}
+                            <a href="{{ e.Meeting_URL }}" target="_blank">{{ e.Meeting_URL }}</a>
+                            {% elif e.Meeting_URL %}
+                            Online <span class="text-muted">(link shown after you register)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Price</th>
+                        <td>{{ 'Free' if e.Price == 0 else 'Rp ' ~ '{:,}'.format(e.Price) ~ ' (paid outside this web)' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Points</th>
+                        <td>{{ e.Points_type if e.Points_type != 'None' else 'No points' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Attendance</th>
+                        <td>{{ 'Recorded with a check-in code' if e.Attendance_code else 'Not recorded' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <!-- Quota -->
+        <div class="info-card">
+            <h3>Quota</h3>
+            <p>{{ e.Role_type }}s: <b>{{ e.Registered }} / {{ e.Quota }}</b></p>
+        </div>
+
+        <!-- Register and Check In -->
+        <div class="info-card">
+            {% if not me %}
+            <p>Log in with your Binusian account</p>
+            <a class="btn btn-primary btn-full" href="{{ url_for('login', next=request.path) }}">Log in</a>
+
+            {% elif me.User_ID == e.User_ID %}
+            <p>You are the organizer of this event.</p>
+            <a class="btn btn-primary btn-full" href="{{ url_for('attendees', event_id=e.Event_ID) }}">Manage event</a>
+
+            {% elif not me.NIM %}
+            <p class="text-muted">Only Binus students can register for events.</p>
+
+            {% elif reg %}
+            <h3 class="text-success">&#10003; Registered</h3>
+            <p>as <b>{{ e.Role_type }}</b> on {{ reg.Registration_time.strftime('%d %b %Y %H:%M') }}</p>
+
+                {% if att %}
+                <div class="message success">Checked in at {{ att.Check_in_time.strftime('%d %b %Y %H:%M') }}</div>
+                {% elif e.Attendance_code and e.Status == 'Ongoing' %}
+                <form method="post" action="{{ url_for('checkin', event_id=e.Event_ID) }}">
+                    <div class="form-group">
+                        <label for="code">Attendance code</label>
+                        <input type="text" id="code" name="code" placeholder="Ask the organizer" required>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-full">Check in</button>
+                </form>
+                {% elif e.Attendance_code and e.Status == 'Upcoming' %}
+                <p class="text-muted">Check-in opens in {{ e.Start_date.strftime('%d %b %Y %H:%M') }}.</p>
+                {% elif e.Attendance_code %}
+                <p class="text-danger">You did not check in.</p>
+                {% endif %}
+
+                {% if e.Status == 'Upcoming' %}
+                <form method="post" action="{{ url_for('cancel', event_id=e.Event_ID) }}" data-confirm="Cancel your registration for this event?">
+                    <button type="submit" class="btn btn-danger btn-full">Cancel registration</button>
+                </form>
+                {% endif %}
+
+            {% elif e.Status in ('Finished', 'Completed', 'Cancelled') %}
+            <p class="text-muted">This event is {{ e.Status|lower }}.</p>
+
+            {% elif now > e.Registration_deadline %}
+            <p class="text-muted">Registration closed on {{ e.Registration_deadline.strftime('%d %b %Y %H:%M') }}.</p>
+
+            {% else %}
+            <h3>Register</h3>
+            <form method="post" action="{{ url_for('register', event_id=e.Event_ID) }}">
+                <button type="submit" class="btn btn-primary btn-full" {{ 'disabled' if e.Registered >= e.Quota }}>
+                    {{ 'Quota full' if e.Registered >= e.Quota else 'Join as ' ~ e.Role_type }}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
